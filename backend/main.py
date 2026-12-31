@@ -1,4 +1,4 @@
-"""FastAPI server for Tarik all-in-one optical liquid glass media downloader."""
+"""FastAPI server for klip all-in-one iOS 27 Liquid Glass media downloader."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from .extractor import (
     DOWNLOAD_ROOT,
+    IS_SERVERLESS,
     AUDIO_PRESETS,
     create_download_job,
     friendly_error_message,
@@ -29,7 +30,7 @@ from .security import UnsafeURLError, ensure_within_dir, sanitize_filename, vali
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
-app = FastAPI(title="klip", version="1.1.0", docs_url="/api/docs")
+app = FastAPI(title="klip", version="1.2.0", docs_url="/api/docs")
 
 
 class InspectRequest(BaseModel):
@@ -71,6 +72,7 @@ async def health() -> dict[str, Any]:
         "yt_dlp_version": yt_dlp.version.__version__,
         "extractor_count": len(yt_dlp.extractor.list_extractors()),
         "ffmpeg_available": has_ffmpeg(),
+        "serverless": IS_SERVERLESS,
         "audio_presets": AUDIO_PRESETS,
     }
 
@@ -187,7 +189,7 @@ async def api_job_file(job_id: str) -> FileResponse:
     if not safe_path.is_file():
         raise HTTPException(status_code=404, detail="File hasil unduhan tidak ditemukan di disk.")
     download_name = job.filename or safe_path.name
-    ascii_fallback = download_name.encode("ascii", "ignore").decode("ascii") or "tarik_media"
+    ascii_fallback = download_name.encode("ascii", "ignore").decode("ascii") or "klip_media"
     return FileResponse(
         path=safe_path,
         media_type=job.mime_type,
@@ -236,7 +238,7 @@ async def api_proxy_image(url: str = Query(..., min_length=1, max_length=2048)) 
 @app.get("/api/thumbnail")
 async def api_download_thumbnail(
     url: str = Query(..., min_length=1, max_length=2048),
-    title: str = Query(default="tarik_cover", max_length=120),
+    title: str = Query(default="klip_cover", max_length=120),
 ) -> Response:
     try:
         safe_url = validate_public_url(url, resolve_dns=True)
@@ -251,8 +253,8 @@ async def api_download_thumbnail(
             if not ctype.startswith("image/"):
                 raise HTTPException(status_code=415, detail="Sumber bukan gambar yang valid.")
             ext = {"image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(ctype, "jpg")
-            fname = f"{sanitize_filename(title, 'tarik_cover')}.{ext}"
-            ascii_name = fname.encode("ascii", "ignore").decode("ascii") or f"tarik_cover.{ext}"
+            fname = f"{sanitize_filename(title, 'klip_cover')}.{ext}"
+            ascii_name = fname.encode("ascii", "ignore").decode("ascii") or f"klip_cover.{ext}"
             return Response(
                 content=resp.content[: 15 * 1024 * 1024],
                 media_type=ctype,

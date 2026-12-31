@@ -311,14 +311,21 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "fmt-dl-btn";
-      btn.textContent = "Unduh";
-      btn.addEventListener("click", () => startDownload({
-        url: media.url,
-        mode: "video",
-        format_id: fmt.id,
-        include_subs: $("chk-subs").checked,
-        sub_lang: media.subtitles?.[0]?.lang || null,
-      }));
+      const useDirect = Boolean(fmt.direct_url && (media.serverless || !media.ffmpeg_available));
+      btn.textContent = useDirect ? "Unduh Langsung" : "Unduh";
+      btn.addEventListener("click", () => {
+        if (useDirect && !$("chk-subs").checked) {
+          triggerDirectDownload(fmt.direct_url, `${media.title || "klip"}.${fmt.ext || "mp4"}`);
+          return;
+        }
+        startDownload({
+          url: media.url,
+          mode: "video",
+          format_id: fmt.id,
+          include_subs: $("chk-subs").checked,
+          sub_lang: media.subtitles?.[0]?.lang || null,
+        });
+      });
       row.append(main, sz, btn);
       vList.appendChild(row);
     });
@@ -339,17 +346,24 @@
 
       const sz = document.createElement("div");
       sz.className = "fmt-size mono";
-      sz.textContent = preset.ext.toUpperCase();
+      sz.textContent = preset.size_label || preset.ext.toUpperCase();
 
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "fmt-dl-btn";
-      btn.textContent = "Unduh";
-      btn.addEventListener("click", () => startDownload({
-        url: media.url,
-        mode: "audio",
-        audio_preset: preset.id,
-      }));
+      const useDirectAudio = Boolean(preset.direct_url && (media.serverless || !media.ffmpeg_available));
+      btn.textContent = useDirectAudio ? "Unduh Langsung" : "Unduh";
+      btn.addEventListener("click", () => {
+        if (useDirectAudio) {
+          triggerDirectDownload(preset.direct_url, `${media.title || "klip"}.${preset.ext || "m4a"}`);
+          return;
+        }
+        startDownload({
+          url: media.url,
+          mode: "audio",
+          audio_preset: preset.id,
+        });
+      });
       row.append(main, sz, btn);
       aList.appendChild(row);
     });
@@ -381,6 +395,18 @@
       state.activeEventSource.close();
       state.activeEventSource = null;
     }
+  }
+
+  function triggerDirectDownload(url, filename) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    if (filename) a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showNotice("Membuka stream langsung dari server sumber. Jika terbuka di tab baru, klik Simpan/Download.");
   }
 
   async function startDownload(payload) {

@@ -1,4 +1,4 @@
-"""Platform catalog and URL detection rules for Tarik downloader."""
+"""Platform catalog and URL detection rules for klip downloader."""
 
 from __future__ import annotations
 

@@ -78,7 +78,7 @@ def validate_public_url(raw_url: str, resolve_dns: bool = True) -> str:
     return url
 
 
-def sanitize_filename(name: str, fallback: str = "tarik_media") -> str:
+def sanitize_filename(name: str, fallback: str = "klip_media") -> str:
     """Strip unsafe path characters while keeping readable Unicode titles."""
     cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name or "")
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" .")

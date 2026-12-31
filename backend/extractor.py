@@ -7,6 +7,7 @@ import math
 import os
 import re
 import shutil
+import tempfile
 import threading
 import time
 import uuid
@@ -20,19 +21,39 @@ import yt_dlp
 from .platforms import DIRECT_MEDIA_RE, detect_platform
 from .security import sanitize_filename, validate_public_url
 
-DOWNLOAD_ROOT = Path(__file__).resolve().parent.parent / "downloads"
-DOWNLOAD_ROOT.mkdir(parents=True, exist_ok=True)
+IS_SERVERLESS = bool(
+    os.environ.get("VERCEL")
+    or os.environ.get("VERCEL_ENV")
+    or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+)
+
+
+def _resolve_download_root() -> Path:
+    if IS_SERVERLESS:
+        target = Path(tempfile.gettempdir()) / "klip_downloads"
+    else:
+        target = Path(__file__).resolve().parent.parent / "downloads"
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        return target
+    except OSError:
+        fallback = Path(tempfile.gettempdir()) / "klip_downloads"
+        fallback.mkdir(parents=True, exist_ok=True)
+        return fallback
+
+
+DOWNLOAD_ROOT = _resolve_download_root()
 
 JOB_TTL_SECONDS = 1800  # 30 minutes
 MAX_PLAYLIST_ITEMS = 20
 MAX_FILE_BYTES = 1024 * 1024 * 1024  # 1 GB safety cap
 
 AUDIO_PRESETS = [
-    {"id": "audio_mp3_320", "ext": "mp3", "label": "MP3 · 320 kbps", "codec": "MP3", "bitrate": 320, "note": "Kompatibilitas universal"},
-    {"id": "audio_m4a_best", "ext": "m4a", "label": "M4A · Asli", "codec": "AAC", "bitrate": 256, "note": "Kualitas native ringan"},
-    {"id": "audio_flac", "ext": "flac", "label": "FLAC · Lossless", "codec": "FLAC", "bitrate": 0, "note": "Tanpa kompresi hilang"},
-    {"id": "audio_opus", "ext": "opus", "label": "OPUS · Efisien", "codec": "OPUS", "bitrate": 160, "note": "Kualitas tinggi ukuran kecil"},
-    {"id": "audio_wav", "ext": "wav", "label": "WAV · PCM", "codec": "WAV", "bitrate": 0, "note": "Siap olah di editor"},
+    {"id": "audio_mp3_320", "ext": "mp3", "label": "MP3 · 320 kbps", "codec": "MP3", "bitrate": 320, "note": "Kompatibilitas universal", "requires_ffmpeg": True},
+    {"id": "audio_m4a_best", "ext": "m4a", "label": "M4A · Asli", "codec": "AAC", "bitrate": 256, "note": "Kualitas native ringan", "requires_ffmpeg": False},
+    {"id": "audio_flac", "ext": "flac", "label": "FLAC · Lossless", "codec": "FLAC", "bitrate": 0, "note": "Tanpa kompresi hilang", "requires_ffmpeg": True},
+    {"id": "audio_opus", "ext": "opus", "label": "OPUS · Efisien", "codec": "OPUS", "bitrate": 160, "note": "Kualitas tinggi ukuran kecil", "requires_ffmpeg": False},
+    {"id": "audio_wav", "ext": "wav", "label": "WAV · PCM", "codec": "WAV", "bitrate": 0, "note": "Siap olah di editor", "requires_ffmpeg": True},
 ]
 
 FORMAT_ID_RE = re.compile(r"^[A-Za-z0-9._+\-/:]{1,80}$")
@@ -89,7 +110,7 @@ def friendly_error_message(exc: Exception) -> str:
 
 
 def _cookie_file_path() -> str | None:
-    env_path = os.environ.get("TARIK_COOKIES_FILE", "").strip()
+    env_path = (os.environ.get("KLIP_COOKIES_FILE") or os.environ.get("TARIK_COOKIES_FILE") or "").strip()
     if env_path and Path(env_path).is_file():
         return env_path
     default_path = Path(__file__).resolve().parent.parent / "cookies.txt"
@@ -229,6 +250,16 @@ def _normalize_video_formats(
             if not has_audio:
                 tags.append("Auto-gabung audio")
 
+            raw_direct = f.get("url")
+            proto = str(f.get("protocol") or "").lower()
+            is_direct_http = (
+                bool(has_audio and raw_direct)
+                and raw_direct.startswith(("http://", "https://"))
+                and "m3u8" not in proto
+                and "dash" not in proto
+                and ".m3u8" not in raw_direct.lower()
+            )
+
             seen_buckets[bucket] = {
                 "_score": score,
                 "id": selector,
@@ -245,6 +276,7 @@ def _normalize_video_formats(
                 "size_label": format_bytes(est) or "Otomatis",
                 "tags": tags,
                 "note": note or None,
+                "direct_url": raw_direct if is_direct_http else None,
             }
 
     sorted_items = sorted(
@@ -277,10 +309,60 @@ def _normalize_video_formats(
                 "size_label": "Otomatis",
                 "tags": ["Kualitas maks"],
                 "note": None,
+                "direct_url": None,
             }
         )
 
     return candidates[:8]
+
+
+def _normalize_audio_formats(
+    raw_formats: list[dict[str, Any]],
+    duration: float | None,
+    ffmpeg_ok: bool,
+) -> list[dict[str, Any]]:
+    if ffmpeg_ok and not IS_SERVERLESS:
+        return AUDIO_PRESETS
+
+    direct_audio: list[dict[str, Any]] = []
+    seen_ext: set[str] = set()
+    audio_candidates = [
+        f for f in raw_formats
+        if f.get("vcodec") in (None, "none")
+        and f.get("acodec") not in (None, "none")
+        and str(f.get("url") or "").startswith(("http://", "https://"))
+        and "m3u8" not in str(f.get("protocol") or "").lower()
+    ]
+    audio_candidates.sort(key=lambda f: (f.get("abr") or f.get("tbr") or 0), reverse=True)
+
+    for f in audio_candidates:
+        ext = (f.get("ext") or "m4a").lower()
+        if ext in seen_ext:
+            continue
+        seen_ext.add(ext)
+        abr = round(f.get("abr") or f.get("tbr") or 0)
+        est = _estimate_size(f, duration)
+        direct_audio.append({
+            "id": str(f.get("format_id") or f"audio_{ext}"),
+            "ext": ext,
+            "label": f"{ext.upper()} · {f'{abr} kbps' if abr else 'Asli'}",
+            "codec": str(f.get("acodec") or ext).split(".")[0].upper(),
+            "bitrate": abr,
+            "note": "Stream audio langsung (tanpa konversi)",
+            "direct_url": f.get("url"),
+            "size_label": format_bytes(est) or ext.upper(),
+            "requires_ffmpeg": False,
+        })
+        if len(direct_audio) >= 4:
+            break
+
+    if direct_audio:
+        return direct_audio
+
+    # Fallback: expose first muxed stream URL if no separate audio-only exists
+    return [
+        p for p in AUDIO_PRESETS if not p.get("requires_ffmpeg")
+    ] or AUDIO_PRESETS[:1]
 
 
 def _extract_subtitles(info: dict[str, Any]) -> list[dict[str, str]]:
@@ -339,12 +421,26 @@ async def _inspect_direct_url(url: str, platform: dict[str, Any]) -> dict[str, A
                     "size_label": format_bytes(size_bytes) or "Langsung",
                     "tags": ["Tanpa re-encode"],
                     "note": ctype or None,
+                    "direct_url": url,
                 }
             ],
-            "audio_formats": AUDIO_PRESETS if media_kind != "image" else [],
+            "audio_formats": [
+                {
+                    "id": "direct",
+                    "ext": ext,
+                    "label": f"{ext.upper()} · Asli",
+                    "codec": ext.upper(),
+                    "bitrate": 0,
+                    "note": "Tautan audio langsung",
+                    "direct_url": url,
+                    "size_label": format_bytes(size_bytes) or ext.upper(),
+                    "requires_ffmpeg": False,
+                }
+            ] if media_kind == "audio" else [],
             "direct_images": [url] if is_image else [],
             "subtitles": [],
             "ffmpeg_available": has_ffmpeg(),
+            "serverless": IS_SERVERLESS,
         }
 
 
@@ -401,10 +497,11 @@ def _inspect_sync(url: str) -> dict[str, Any]:
             "is_collection": True,
             "items": items,
             "video_formats": formats,
-            "audio_formats": AUDIO_PRESETS,
+            "audio_formats": _normalize_audio_formats(first.get("formats") or [], first.get("duration"), ffmpeg_ok),
             "direct_images": direct_images,
             "subtitles": _extract_subtitles(first),
             "ffmpeg_available": ffmpeg_ok,
+            "serverless": IS_SERVERLESS,
         }
 
     # Single media item
@@ -433,10 +530,11 @@ def _inspect_sync(url: str) -> dict[str, Any]:
         "is_collection": False,
         "items": [],
         "video_formats": [] if (is_audio_only or is_image_only) else _normalize_video_formats(raw_formats, duration, platform["id"], ffmpeg_ok),
-        "audio_formats": AUDIO_PRESETS if not is_image_only else [],
+        "audio_formats": _normalize_audio_formats(raw_formats, duration, ffmpeg_ok) if not is_image_only else [],
         "direct_images": [info["url"]] if (is_image_only and info.get("url")) else [],
         "subtitles": _extract_subtitles(info),
         "ffmpeg_available": ffmpeg_ok,
+        "serverless": IS_SERVERLESS,
     }
 
 
@@ -533,7 +631,7 @@ def _run_download_job(job: DownloadJob) -> None:
                 if total > MAX_FILE_BYTES:
                     raise ValueError("Ukuran file melampaui batas aman server (1 GB).")
                 raw_name = job.url.split("?")[0].rstrip("/").split("/")[-1]
-                fname = sanitize_filename(raw_name, "tarik_media")
+                fname = sanitize_filename(raw_name, "klip_media")
                 out_path = job_dir / fname
                 got = 0
                 t0 = time.time()
@@ -625,7 +723,7 @@ def _run_download_job(job: DownloadJob) -> None:
 
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(job.url, download=True)
-            title = info.get("title") if info else "tarik_media"
+            title = info.get("title") if info else "klip_media"
 
         # Find final produced media file (exclude .part/.ytdl/.vtt if main file exists)
         candidates = [
@@ -638,7 +736,7 @@ def _run_download_job(job: DownloadJob) -> None:
             raise ValueError("File hasil unduhan tidak ditemukan.")
 
         ext = target.suffix.lstrip(".").lower() or "bin"
-        clean_name = f"{sanitize_filename(title, 'tarik_media')}.{ext}"
+        clean_name = f"{sanitize_filename(title, 'klip_media')}.{ext}"
         mime_map = {
             "mp4": "video/mp4",
             "webm": "video/webm",

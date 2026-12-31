@@ -1,1 +1,1 @@
-"""Tarik backend package."""
+"""klip backend package."""
