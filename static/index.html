@@ -1,35 +1,41 @@
 <!doctype html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d161d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="klip" />
   <title>klip — Downloader Media All-in-One</title>
-  <meta name="description" content="Simpan video tanpa watermark, audio jernih, carousel foto, dan thumbnail dari TikTok, Instagram, YouTube, X, Facebook, Threads, Pinterest, dan 1.000+ situs." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232b7fff'/%3E%3Cstop offset='100%25' stop-color='%230e9aa7'/>%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='10' fill='url(%23g)'/%3E%3Cpath d='M16 9v11m0 0-4.5-4.5M16 20l4.5-4.5' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <meta name="description" content="Mendukung 20+ platform populer dengan ekstraksi cepat & tanpa watermark. TikTok, Instagram, YouTube, X, Facebook, Threads, Pinterest, dan lainnya." />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e73ff'/%3E%3Cstop offset='100%25' stop-color='%230e9aa7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='10' fill='url(%23g)'/%3E%3Cpath d='M16 9v11m0 0-4.5-4.5M16 20l4.5-4.5' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/>%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=3" />
 </head>
 <body>
-  <!-- Calm minimalist studio wallpapers -->
+  <!-- Smooth studio silk wallpaper -->
   <div class="wallpaper" aria-hidden="true">
-    <img class="wp-img wp-light" src="/assets/wp_light.jpg" alt="" />
     <img class="wp-img wp-dark" src="/assets/wp_dark.jpg" alt="" />
+    <img class="wp-img wp-light" src="/assets/wp_light.jpg" alt="" />
+    <div class="wp-ambient"></div>
     <div class="wp-wash"></div>
   </div>
 
-  <!-- Calibrated iOS 27 Liquid Glass Snell's Law SVG refraction graph (auto-populated by optics.js) -->
+  <!-- Hidden SVG optical refraction filter graph (populated by optics.js with convex normal maps + RGB dispersion) -->
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
-      <filter id="ios-glass-dock" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"></filter>
-      <filter id="ios-glass-card" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"></filter>
-      <filter id="ios-glass-pill" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"></filter>
+      <filter id="liquid-glass-refraction" x="-8%" y="-20%" width="116%" height="140%" color-interpolation-filters="sRGB"></filter>
+      <filter id="optical-dock-refract" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"></filter>
     </defs>
   </svg>
 
   <div class="shell">
-    <!-- Simple comfortable top bar -->
+    <!-- Minimalist Navbar -->
     <header class="topbar">
       <a class="brand" href="#top" aria-label="klip beranda">
         <span class="brand-mark" aria-hidden="true">
@@ -43,12 +49,19 @@
       </a>
 
       <nav class="topbar-nav" aria-label="Navigasi">
-        <a class="nav-pill" href="#platform">Platform</a>
+        <a class="nav-pill hide-xs" href="#platform">Platform</a>
         <button type="button" class="nav-pill" id="btn-history" aria-controls="history-drawer" aria-expanded="false">
           <span>Riwayat</span>
           <span class="nav-badge" id="history-count" hidden>0</span>
         </button>
-        <button type="button" class="theme-btn lg-pill lg-sheen" id="btn-theme" aria-label="Ganti tema terang atau gelap" title="Ganti tema">
+        <button type="button" class="glass-pill-btn install-trigger" id="btn-install-nav" aria-controls="install-modal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+            <path d="M12 8v6m0 0-2.5-2.5M12 14l2.5-2.5" />
+          </svg>
+          <span>Install APK</span>
+        </button>
+        <button type="button" class="theme-btn glass-circle-btn" id="btn-theme" aria-label="Ganti tema terang atau gelap" title="Ganti tema">
           <svg class="ico-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
@@ -61,34 +74,32 @@
     </header>
 
     <main id="top" class="main">
-      <!-- Clean serene hero -->
+      <!-- Hero Stage -->
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-text">
           <h1 id="hero-title" class="hero-title">Simpan apa pun,<br />sekali tempel.</h1>
-          <p class="hero-sub">Video tanpa watermark, audio jernih, foto slide, dan thumbnail — TikTok, Instagram, YouTube, X, dan ribuan situs lain.</p>
+          <p class="hero-sub">Mendukung 20+ platform populer dengan ekstraksi cepat &amp; tanpa watermark.</p>
         </div>
 
-        <!-- Floating iOS 27 Liquid Glass segmented capsule -->
-        <div class="mode-scroll">
-          <div class="mode-bar lg-pill lg-sheen" role="tablist" aria-label="Pilih mode">
-            <span class="mode-thumb" id="mode-thumb" aria-hidden="true"></span>
-            <button type="button" class="mode-tab" role="tab" aria-selected="true" data-mode="video">Video</button>
-            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="audio">Audio</button>
-            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="photo">Foto</button>
-            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="batch">Batch</button>
+        <!-- Draggable iOS 26 Liquid Glass Convex Lens Segmented Control -->
+        <div class="lens-track-wrap">
+          <div class="lens-track" id="mode-track" role="tablist" aria-label="Mode unduhan">
+            <div class="active-glass-lens" id="active-glass-lens" aria-hidden="true">
+              <span class="lens-specular" id="lens-specular"></span>
+              <span class="lens-sweep" id="lens-sweep"></span>
+            </div>
+            <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-mode="video" data-index="0">Video</button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="audio" data-index="1">Audio</button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="photo" data-index="2">Foto</button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="batch" data-index="3">Batch</button>
           </div>
         </div>
 
-        <!-- Main Liquid Glass input capsule -->
-        <form class="dock lg-dock lg-sheen" id="downloader-form" novalidate>
+        <!-- Optical Thick Glass Command Dock -->
+        <form class="dock glass-surface glass-dock" id="downloader-form" novalidate>
           <div class="dock-single" id="dock-single">
             <div class="detector" id="detector" title="Platform terdeteksi otomatis">
-              <span class="det-glyph" id="detector-glyph" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.2 4.7" />
-                  <path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07l1.62-1.6" />
-                </svg>
-              </span>
+              <span class="det-glyph" id="detector-glyph" aria-hidden="true"></span>
               <span class="det-name" id="detector-name">Auto</span>
             </div>
 
@@ -104,7 +115,7 @@
             />
 
             <div class="dock-btns">
-              <button type="button" class="util-btn icon-only" id="btn-clear" hidden aria-label="Bersihkan">
+              <button type="button" class="util-btn icon-only" id="btn-clear" hidden aria-label="Bersihkan tautan">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
@@ -117,7 +128,7 @@
             </div>
           </div>
 
-          <!-- Batch textarea view -->
+          <!-- Batch View (max 5 URLs for serverless stability) -->
           <div class="dock-batch" id="dock-batch" hidden>
             <label class="sr-only" for="batch-input">Daftar tautan</label>
             <textarea
@@ -125,10 +136,10 @@
               class="batch-textarea"
               rows="4"
               spellcheck="false"
-              placeholder="Tempel hingga 15 tautan, satu per baris…&#10;https://www.tiktok.com/@kreator/video/...&#10;https://www.instagram.com/reel/..."
+              placeholder="Tempel maksimal 5 tautan, satu per baris…&#10;https://www.tiktok.com/@kreator/video/...&#10;https://x.com/user/status/..."
             ></textarea>
             <div class="batch-foot">
-              <span class="mono batch-count" id="batch-count">0 tautan</span>
+              <span class="mono batch-count" id="batch-count">0 / 5 tautan</span>
               <div class="dock-btns">
                 <button type="button" class="util-btn" id="btn-batch-clear">Bersihkan</button>
                 <button type="submit" class="primary-btn" id="btn-batch-fetch">
@@ -140,7 +151,7 @@
           </div>
         </form>
 
-        <!-- Minimal calm quick options row beneath dock -->
+        <!-- Minimal Quick Options + Subtle Install Banner -->
         <div class="quick-row">
           <div class="quick-left">
             <button type="button" class="opt-pill is-on" id="chip-nowm" aria-pressed="true">
@@ -150,34 +161,63 @@
             <div class="opt-select-wrap" id="quality-wrap">
               <label class="sr-only" for="quick-quality">Kualitas</label>
               <select id="quick-quality" class="opt-pill opt-select">
-                <option value="best">Kualitas maks</option>
+                <option value="best">Kualitas terbaik</option>
                 <option value="1080">1080p HD</option>
                 <option value="720">720p</option>
                 <option value="480">480p</option>
               </select>
             </div>
-            <div class="opt-select-wrap" id="audio-preset-quick" hidden>
-              <label class="sr-only" for="quick-audio">Format audio</label>
-              <select id="quick-audio" class="opt-pill opt-select">
-                <option value="audio_mp3_320">MP3 320 kbps</option>
-                <option value="audio_m4a_best">M4A Asli</option>
-                <option value="audio_flac">FLAC Lossless</option>
-                <option value="audio_opus">OPUS</option>
-                <option value="audio_wav">WAV</option>
-              </select>
+          </div>
+          <button type="button" class="apk-mini-banner install-trigger" id="btn-install-banner">
+            <span class="apk-mini-dot" aria-hidden="true"></span>
+            <span>Pasang klip di HP (PWA / APK)</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <!-- Skeleton Loading Card -->
+        <section class="state-card glass-surface" id="loading-card" aria-live="polite" hidden>
+          <div class="loading-status">
+            <span class="loading-orb" aria-hidden="true"></span>
+            <span id="loading-text">Mendeteksi tautan...</span>
+          </div>
+          <div class="skeleton-grid">
+            <div class="sk-bone sk-thumb"></div>
+            <div class="sk-col">
+              <div class="sk-bone sk-pill"></div>
+              <div class="sk-bone sk-line lg"></div>
+              <div class="sk-bone sk-line md"></div>
+              <div class="sk-bone sk-row"></div>
+              <div class="sk-bone sk-row"></div>
             </div>
           </div>
-          <span class="engine-note mono" id="engine-status">Menyiapkan…</span>
+        </section>
+
+        <!-- Specific Error Card with Retry -->
+        <section class="state-card glass-surface error-card" id="error-card" role="alert" hidden>
+          <div class="error-inner">
+            <span class="error-ico" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v5M12 16.2h.01" />
+              </svg>
+            </span>
+            <div class="error-copy">
+              <h2 class="error-title" id="error-title">Gagal mengambil media</h2>
+              <p class="error-desc" id="error-desc">Tautan tidak dapat diproses saat ini.</p>
+            </div>
+            <button type="button" class="retry-btn" id="btn-retry">Coba Lagi</button>
+          </div>
+        </section>
+
+        <!-- Small Toast Pill (copy/download hint) -->
+        <div class="toast-pill glass-surface" id="toast-bar" role="status" aria-live="polite" hidden>
+          <span id="toast-text"></span>
+          <button type="button" class="ghost-x" id="toast-close" aria-label="Tutup">×</button>
         </div>
 
-        <!-- Notice toast pill -->
-        <div class="notice lg-pill" id="notice-bar" role="status" aria-live="polite" hidden>
-          <span id="notice-text"></span>
-          <button type="button" class="ghost-x" id="notice-close" aria-label="Tutup">×</button>
-        </div>
-
-        <!-- Single Result Liquid Glass Sheet -->
-        <section class="result lg-card lg-sheen" id="result-card" aria-label="Hasil media" hidden>
+        <!-- Result Optical Thick Glass Card -->
+        <section class="result glass-surface" id="result-card" aria-label="Hasil media" hidden>
           <div class="result-grid">
             <div class="result-media">
               <div class="thumb-frame">
@@ -193,14 +233,14 @@
             <div class="result-body">
               <div class="result-tags">
                 <span class="plat-badge-pill" id="res-platform">TikTok</span>
-                <span class="mono muted-sm" id="res-date"></span>
+                <span class="mono muted-sm" id="res-provider"></span>
               </div>
               <h2 class="result-title" id="res-title">—</h2>
               <p class="result-author" id="res-author">—</p>
 
               <div class="result-block" id="res-video-section">
                 <div class="block-head">
-                  <span>Kualitas Video</span>
+                  <span>Format Video</span>
                   <label class="sub-check" id="sub-toggle-wrap" hidden>
                     <input type="checkbox" id="chk-subs" />
                     <span>Subtitle</span>
@@ -215,20 +255,23 @@
               </div>
 
               <div class="result-block" id="res-photo-section" hidden>
-                <div class="block-head"><span id="photo-count-label">Foto / Slide</span></div>
+                <div class="block-head">
+                  <span id="photo-count-label">Slide / Foto</span>
+                  <button type="button" class="text-btn-sm" id="btn-dl-all-photos" hidden>Simpan Semua</button>
+                </div>
                 <div class="carousel-grid" id="carousel-grid"></div>
               </div>
 
+              <!-- Streaming Download Progress Indicator -->
               <div class="progress-slab" id="progress-slab" hidden>
                 <div class="prog-top">
-                  <span id="prog-stage">Menyiapkan…</span>
+                  <span id="prog-stage">Menyiapkan unduhan...</span>
                   <span class="mono" id="prog-pct">0%</span>
                 </div>
                 <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
                 <div class="prog-meta mono">
                   <span id="prog-bytes">0 B</span>
                   <span id="prog-speed">—</span>
-                  <span id="prog-eta"></span>
                 </div>
                 <a class="ready-link" id="prog-save-link" hidden download>Simpan file lagi</a>
               </div>
@@ -237,38 +280,40 @@
         </section>
 
         <!-- Batch Results -->
-        <section class="result lg-card lg-sheen" id="batch-card" aria-label="Hasil batch" hidden>
+        <section class="result glass-surface" id="batch-card" aria-label="Hasil batch" hidden>
           <div class="block-head">
-            <h2 class="result-title" style="margin:0;font-size:1.1rem">Hasil Antrean</h2>
-            <button type="button" class="soft-btn" id="btn-batch-close" style="height:32px">Tutup</button>
+            <span>Hasil Antrean (maks. 5)</span>
+            <button type="button" class="text-btn-sm" id="btn-batch-close">Tutup</button>
           </div>
           <div id="batch-res-list"></div>
         </section>
       </section>
 
-      <!-- Airy, simple platform directory -->
+      <!-- Platform Grid (8 default, expandable to 20) -->
       <section id="platform" class="platforms-sec" aria-labelledby="plat-heading">
         <div class="plat-head">
           <div>
-            <h2 id="plat-heading" class="sec-title">Semua platform</h2>
-            <p class="sec-sub" id="platform-sub">Ketuk salah satu untuk mengisi contoh tautan.</p>
-          </div>
-          <div class="cat-strip" id="cat-filters" role="tablist" aria-label="Filter kategori">
-            <button type="button" class="cat-btn is-active" data-cat="Semua">Semua</button>
-            <button type="button" class="cat-btn" data-cat="Sosial">Sosial</button>
-            <button type="button" class="cat-btn" data-cat="Video">Video</button>
-            <button type="button" class="cat-btn" data-cat="Audio">Audio</button>
-            <button type="button" class="cat-btn" data-cat="Visual">Visual</button>
+            <h2 id="plat-heading" class="sec-title">Platform didukung</h2>
+            <p class="sec-sub" id="platform-sub">Ketuk platform untuk langsung mengisi contoh &amp; deteksi otomatis.</p>
           </div>
         </div>
 
         <div class="plat-grid" id="platform-grid"></div>
+
+        <div class="plat-expand-wrap">
+          <button type="button" class="expand-btn" id="btn-toggle-platforms" aria-expanded="false">
+            <span id="expand-label">Tampilkan semua (20)</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        </div>
       </section>
     </main>
 
-    <!-- History Glass Sheet -->
+    <!-- History Glass Drawer -->
     <div class="drawer-backdrop" id="history-backdrop" hidden></div>
-    <aside class="history-drawer lg-card" id="history-drawer" aria-label="Riwayat sesi" hidden>
+    <aside class="history-drawer glass-surface" id="history-drawer" aria-label="Riwayat sesi" hidden>
       <div class="drawer-head">
         <span class="drawer-title">Riwayat</span>
         <div class="drawer-actions">
@@ -279,12 +324,60 @@
       <div class="history-list" id="history-list"></div>
     </aside>
 
+    <!-- Optical Thick Glass Installer Modal (PWA + Android APK) -->
+    <div class="modal-backdrop" id="install-backdrop" hidden></div>
+    <section class="install-modal glass-surface" id="install-modal" role="dialog" aria-modal="true" aria-labelledby="install-modal-title" hidden>
+      <div class="drawer-head">
+        <div class="modal-brand-row">
+          <img src="/icons/icon-192.png" alt="klip icon" class="modal-app-icon" />
+          <div>
+            <h2 class="drawer-title" id="install-modal-title" style="margin:0">Pasang klip</h2>
+            <p class="modal-sub">Akses instan dari home screen &amp; menu Share HP</p>
+          </div>
+        </div>
+        <button type="button" class="ghost-x" id="btn-install-close" aria-label="Tutup">×</button>
+      </div>
+
+      <div class="install-options">
+        <!-- Option 1: Instant WebAPK / PWA -->
+        <div class="install-option">
+          <div class="opt-info">
+            <span class="opt-tag">Rekomendasi</span>
+            <h3>Install Instan (WebAPK / PWA)</h3>
+            <p id="pwa-desc">Pasang langsung tanpa file tambahan — fullscreen, ikon sendiri, dan muncul di menu Share TikTok/IG/YouTube/X.</p>
+            <div class="ios-guide" id="ios-guide" hidden>
+              <strong>Pengguna iPhone / iPad Safari:</strong>
+              <ol>
+                <li>Ketuk tombol <strong>Share</strong> (kotak dengan panah ke atas).</li>
+                <li>Pilih <strong>Add to Home Screen</strong> lalu ketuk <strong>Add</strong>.</li>
+              </ol>
+            </div>
+          </div>
+          <button type="button" class="primary-btn full-btn" id="btn-pwa-install">Install Sekarang</button>
+        </div>
+
+        <!-- Option 2: Direct Android APK -->
+        <div class="install-option">
+          <div class="opt-info">
+            <span class="opt-tag secondary">Android</span>
+            <h3>Download File .apk</h3>
+            <p>Versi <span class="mono" id="apk-version">v2.0.0</span> · Ukuran <span class="mono" id="apk-size">~4.2 MB</span>. Tautan APK dapat diganti via env <code class="mono">NEXT_PUBLIC_APK_URL</code>.</p>
+            <p class="apk-status-note" id="apk-status-note" hidden></p>
+          </div>
+          <a class="soft-btn apk-dl-btn full-btn" id="btn-apk-download" href="/downloads/klip-latest.apk" download>
+            Download APK
+          </a>
+        </div>
+      </div>
+    </section>
+
     <footer class="footer">
       <div class="footer-brand">klip</div>
       <div class="footer-note">Hanya untuk konten publik. Tanpa akun, tanpa pelacak.</div>
     </footer>
   </div>
 
+  <script src="/logos.js"></script>
   <script src="/optics.js"></script>
   <script src="/app.js"></script>
 </body>

@@ -1,25 +1,39 @@
-# klip
+# klip v2
 
-Downloader media all-in-one dengan antarmuka **iOS 27 Liquid Glass** yang simpel, nyaman, dan responsif di mobile maupun desktop — ditenagai **FastAPI**, **yt-dlp** (1.700+ ekstraktor), dan **ffmpeg** (opsional untuk mode lokal).
+Downloader media all-in-one dengan antarmuka **Optical Thick Glass** & **iOS 26 Liquid Glass Convex Lens** — ditenagai **FastAPI Serverless**, router **multi-provider fallback**, dan dukungan **PWA / APK Installer** siap deploy ke Vercel.
 
-## Fitur
-- **Satu tempat untuk semua**: TikTok (prioritas tanpa watermark), Instagram (Reels, Post, Carousel publik), YouTube (hingga 4K, Shorts, audio, subtitle), X / Twitter, Facebook, Threads, Pinterest, Reddit, SoundCloud, Vimeo, Bilibili, Twitch, Dailymotion, Bluesky, LinkedIn, Douyin, CapCut, Kick, Tumblr, Streamable, tautan langsung, dan 1.000+ situs lain lewat `yt-dlp`.
-- **Mode lengkap**: Video HD/4K, Ekstrak Audio (`MP3 320`, `M4A`, `FLAC`, `OPUS`, `WAV` di lokal; stream native `M4A`/`OPUS` langsung di Vercel), Foto / Slide / Carousel, Cover/Thumbnail, Subtitle, serta mode **Batch** (hingga 15 tautan).
-- **iOS 27 Liquid Glass**: Kaca bening berindeks refraksi tinggi dengan kurva lensa **Snell's Law** SVG, dispersi kromatik tipis di tepi lengkung, kapsul mode mengambang, serta dua wallpaper studio minimalis (`Terang` / `Gelap`).
-- **Keamanan**: Guard SSRF (memblokir IP privat/localhost/skema non-HTTP), sanitasi nama file, proxy thumbnail aman, dan pembersihan otomatis file unduhan.
+## Fitur Utama
+- **Optical Thick Glass & Draggable Convex Lens**:
+  - Kaca kristal jernih (`blur(8px) saturate(190%) contrast(108%) brightness(1.06)`) dengan *thick bevel rim* berlapis dan kilau diagonal (`::before`).
+  - Segmented control **Video | Audio | Foto | Batch** berupa lensa cembung melayang yang bisa **digeser bebas** dengan jari/mouse, *velocity-based squash & stretch*, animasi pegas, refraksi SVG `<feDisplacementMap>` + bias warna prisma RGB, dan fallback prism edge caustics untuk semua browser.
+- **20+ Platform dengan Logo SVG Resmi**:
+  - 8 platform utama tampil default + tombol **Tampilkan semua (20)** yang mulus.
+  - 60fps mobile scrolling (grid platform menggunakan bevel kaca ringan tanpa `backdrop-filter` berlapis).
+- **Backend Multi-Provider Fallback (Vercel-Ready)**:
+  - **URL Sanitizer & Shortlink Resolver**: membersihkan tracking params & memecahkan `vt.tiktok.com`, `vm.tiktok.com`, `youtu.be`, `t.co`, `pin.it`, `fb.watch`, `instagr.am`, dll.
+  - **TikTok & Douyin**: TikWM API (video no-WM + photo slideshow + MP3) → Cobalt → `yt-dlp`.
+  - **X / Twitter**: `api.fxtwitter.com` → `api.vxtwitter.com` → Cobalt → `yt-dlp`.
+  - **Reddit**: Reddit JSON → Cobalt → `yt-dlp`.
+  - **YouTube**: Cobalt rotation → Piped → Invidious → `yt-dlp`.
+  - **Instagram, Facebook, Threads, Pinterest, SoundCloud, Vimeo, dll**: Cobalt rotation → `yt-dlp`.
+  - **Streaming Proxy Aman (`/api/proxy`)**: bypass CORS & 403 hotlink dengan domain allowlist CDN + header `Content-Disposition: attachment`.
+  - **Batch Mode**: hingga 5 tautan paralel (`asyncio.gather` / `Promise.allSettled`).
+- **PWA + Web Share Target + Installer APK**:
+  - Tombol **Install APK** di navbar + modal kaca berisi opsi **Install Instan (WebAPK/PWA)** (lengkap dengan panduan iOS Safari) dan **Download File `.apk` Android**.
+  - `manifest.json` + `sw.js` + ikon `192×192` & `512×512` maskable + `share_target` agar muncul di menu **Share** TikTok/Instagram/YouTube/X dan langsung mengekstrak tautan.
 
 ## Deploy ke Vercel
-Repo sudah siap **zero-config** untuk Vercel Python FastAPI:
-- Entrypoint root: `main.py` (mengekspor `app` dari `backend.main`)
-- Konfigurasi: `vercel.json` (`maxDuration: 60`) dan `.python-version` (`3.12`)
-- Filesystem otomatis memakai `/tmp/klip_downloads` saat berjalan di environment serverless Vercel (tidak crash karena read-only disk)
-- Unduhan di Vercel otomatis memakai **direct CDN stream URL** (`direct_url`) agar cepat dan tidak terkena batas ukuran payload serverless.
+- Entrypoint: `main.py` (otomatis terdeteksi sebagai FastAPI)
+- Konfigurasi: `vercel.json` (`maxDuration: 60`, header PWA `sw.js` & `manifest.json`) dan `.python-version` (`3.12`)
+- Environment Variable opsional di Vercel:
+  - `NEXT_PUBLIC_APK_URL` atau `APK_URL` — tautan file `.apk` Android (default `/downloads/klip-latest.apk`)
+  - `KLIP_APK_VERSION` — label versi APK (default `v2.0.0`)
+  - `KLIP_APK_SIZE` — label ukuran APK (default `~4.2 MB`)
+  - `COBALT_API_URL` — URL instance Cobalt self-hosted (bisa dipisah koma)
+  - `COBALT_API_KEY` — API key jika instance Cobalt Anda memerlukannya
 
-> **Catatan serverless:** Vercel tidak menyertakan binary `ffmpeg`. Stream progresif (TikTok tanpa WM, IG Reels, X, Facebook, Pinterest, audio native, gambar/thumbnail) jalan langsung di Vercel. Untuk penggabungan 4K DASH terpisah atau konversi `MP3`/`FLAC`/`WAV`, jalankan secara lokal atau di VPS/Docker dengan `ffmpeg`.
-
-## Menjalankan Secara Lokal
+## Menjalankan Lokal
 ```bash
 pip install -r requirements.txt
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
-Buka `http://localhost:8000`. Jika perlu mengunduh konten yang memerlukan sesi akun Anda sendiri, letakkan file `cookies.txt` (format Netscape) di folder proyek atau atur `KLIP_COOKIES_FILE=/path/to/cookies.txt`.

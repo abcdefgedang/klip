@@ -539,11 +539,18 @@ def _inspect_sync(url: str) -> dict[str, Any]:
 
 
 async def inspect_url(raw_url: str) -> dict[str, Any]:
-    url = validate_public_url(raw_url, resolve_dns=True)
+    from .providers import run_provider_chain
+    from .url_resolver import resolve_canonical_url
+
+    url = await resolve_canonical_url(raw_url)
     platform = detect_platform(url)
     if DIRECT_MEDIA_RE.search(url) and platform["id"] == "direct":
         return await _inspect_direct_url(url, platform)
-    return await asyncio.to_thread(_inspect_sync, url)
+
+    async def ytdlp_fallback(target_url: str) -> dict[str, Any]:
+        return await asyncio.to_thread(_inspect_sync, target_url)
+
+    return await run_provider_chain(url, platform["id"], ytdlp_fallback)
 
 
 @dataclass
