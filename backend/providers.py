@@ -21,28 +21,27 @@ import httpx
 
 from .platforms import detect_platform
 
-PROVIDER_TIMEOUT = httpx.Timeout(7.5, connect=4.0)
+PROVIDER_TIMEOUT = httpx.Timeout(12.0, connect=4.5)
 DESKTOP_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
-# Public community Cobalt API instances (override/prepend via COBALT_API_URL env var)
+# Verified live Cobalt API instances (override/prepend via COBALT_API_URL env var)
 DEFAULT_COBALT_INSTANCES = [
+    "https://api.cobalt.liubquanti.click",
     "https://api.cobalt.tools",
-    "https://cobalt-api.kwiatekmiki.com",
-    "https://cobalt.canine.tools",
 ]
 
+# Verified live Piped API instances (TeamPiped public directory)
 DEFAULT_PIPED_INSTANCES = [
-    "https://pipedapi.kavin.rocks",
     "https://api.piped.private.coffee",
-    "https://pipedapi.adminforge.de",
+    "https://pipedapi.ducks.party",
 ]
 
 DEFAULT_INVIDIOUS_INSTANCES = [
-    "https://inv.nadeko.net",
     "https://invidious.nerdvpn.de",
+    "https://inv.nadeko.net",
 ]
 
 # Domain allowlist for the safe streaming proxy (/api/proxy)
@@ -51,6 +50,9 @@ ALLOWED_PROXY_SUFFIXES = (
     "tiktokcdn.com",
     "tiktokcdn-us.com",
     "tiktokcdn-eu.com",
+    "tiktokcdn-in.com",
+    "tiktokcdn-asia.com",
+    "byteoversea.com",
     "tiktokv.com",
     "ibytedtos.com",
     "muscdn.com",
@@ -69,6 +71,7 @@ ALLOWED_PROXY_SUFFIXES = (
     "ggpht.com",
     "pipedproxy",
     "private.coffee",
+    "ducks.party",
     "kavin.rocks",
     "adminforge.de",
     "nadeko.net",
@@ -81,8 +84,7 @@ ALLOWED_PROXY_SUFFIXES = (
     "soundcloud.com",
     "vimeocdn.com",
     "cobalt.tools",
-    "kwiatekmiki.com",
-    "canine.tools",
+    "liubquanti.click",
     "bilivideo.com",
     "hdslb.com",
     "twitch.tv",
@@ -596,8 +598,15 @@ async def fetch_cobalt(url: str, mode: str = "auto") -> dict[str, Any]:
             status = data.get("status")
             if status == "error":
                 err_code = str((data.get("error") or {}).get("code") or "")
-                if "private" in err_code.lower():
+                low_code = err_code.lower()
+                if "private" in low_code:
                     raise PermissionError("Akun bersifat privat")
+                if "jwt" in low_code or "auth" in low_code:
+                    last_err = RuntimeError("Instance memerlukan autentikasi")
+                    continue
+                if "too_many" in low_code or "rate" in low_code:
+                    last_err = RuntimeError("Instance rate-limited (429)")
+                    continue
                 last_err = ValueError(err_code or "Cobalt menolak tautan ini.")
                 continue
 
@@ -887,50 +896,117 @@ async def fetch_invidious_youtube(url: str) -> dict[str, Any]:
     raise last_err or RuntimeError("Invidious YouTube sedang sibuk.")
 
 
+async def fetch_pinterest_page(url: str) -> dict[str, Any]:
+    """Direct public Pinterest photo/video extractor when Cobalt or yt-dlp rate-limits."""
+    async with httpx.AsyncClient(timeout=PROVIDER_TIMEOUT, follow_redirects=True) as client:
+        resp = await client.get(url, headers={"User-Agent": DESKTOP_UA, "Accept-Language": "en-US,en;q=0.9"})
+        resp.raise_for_status()
+        html = resp.text
+
+    # Look for video MP4 first
+    mp4s = re.findall(r'https://v\d*\.pinimg\.com/videos/[^"\'\s\\]+\.mp4', html)
+    imgs = re.findall(r'https://i\.pinimg\.com/(?:originals|736x)/[^"\'\s\\]+\.(?:jpg|jpeg|png|webp)', html)
+    # Deduplicate preserving order
+    unique_imgs = list(dict.fromkeys(imgs))[:6]
+    unique_mp4s = list(dict.fromkeys(mp4s))[:2]
+
+    title_m = re.search(r"<title[^>]*>([^<]+)</title>", html, re.IGNORECASE)
+    title = _clean_title(title_m.group(1).replace(" | Pinterest", "").replace(" - Pinterest", "") if title_m else "Pin Pinterest")
+
+    if not unique_mp4s and not unique_imgs:
+        raise ValueError("Media Pinterest tidak ditemukan pada tautan ini.")
+
+    videos = []
+    for idx, vurl in enumerate(unique_mp4s):
+        videos.append({
+            "id": f"pin_v_{idx}",
+            "raw_id": f"pin_{idx}",
+            "height": 720,
+            "width": 0,
+            "resolution": f"MP4 Video Pin{f' #{idx+1}' if len(unique_mp4s) > 1 else ''}",
+            "ext": "mp4",
+            "codec": "H.264",
+            "fps": None,
+            "has_audio": True,
+            "watermarked": False,
+            "size_bytes": None,
+            "size_label": "HD",
+            "tags": ["Pin"],
+            "direct_url": vurl,
+            "proxy_url": _make_proxy_url(vurl, f"{title}.mp4", "https://www.pinterest.com/"),
+        })
+
+    return {
+        "url": url,
+        "platform": detect_platform(url),
+        "provider": "pinterest:direct",
+        "title": title,
+        "author": "Pinterest",
+        "duration": None,
+        "duration_label": f"{len(unique_imgs)} gambar" if (unique_imgs and not videos) else "Pin",
+        "upload_date": None,
+        "thumbnail": unique_imgs[0] if unique_imgs else None,
+        "media_kind": "carousel" if (unique_imgs and not videos) else "video",
+        "is_collection": len(unique_imgs) > 1,
+        "items": [],
+        "video_formats": videos,
+        "audio_formats": [],
+        "direct_images": unique_imgs if not videos else [],
+        "subtitles": [],
+        "ffmpeg_available": False,
+        "serverless": True,
+    }
+
+
 async def run_provider_chain(url: str, platform_id: str, ytdlp_fallback) -> dict[str, Any]:
     """Execute platform-specific multi-provider fallback chain cleanly."""
-    chain: list[tuple[str, Any]] = []
+    chain: list[tuple[str, Any, float]] = []
     if platform_id in ("tiktok", "douyin"):
         chain = [
-            ("TikWM", lambda: fetch_tikwm(url)),
-            ("Cobalt", lambda: fetch_cobalt(url)),
-            ("yt-dlp", lambda: ytdlp_fallback(url)),
+            ("TikWM", lambda: fetch_tikwm(url), 12.0),
+            ("Cobalt", lambda: fetch_cobalt(url), 13.0),
+            ("yt-dlp", lambda: ytdlp_fallback(url), 18.0),
         ]
     elif platform_id == "x":
         chain = [
-            ("FxTwitter", lambda: fetch_fxtwitter(url)),
-            ("VxTwitter", lambda: fetch_vxtwitter(url)),
-            ("Cobalt", lambda: fetch_cobalt(url)),
-            ("yt-dlp", lambda: ytdlp_fallback(url)),
+            ("FxTwitter", lambda: fetch_fxtwitter(url), 10.0),
+            ("Cobalt", lambda: fetch_cobalt(url), 13.0),
+            ("VxTwitter", lambda: fetch_vxtwitter(url), 8.0),
+            ("yt-dlp", lambda: ytdlp_fallback(url), 18.0),
         ]
     elif platform_id == "reddit":
         chain = [
-            ("RedditJSON", lambda: fetch_reddit_json(url)),
-            ("Cobalt", lambda: fetch_cobalt(url)),
-            ("yt-dlp", lambda: ytdlp_fallback(url)),
+            ("RedditJSON", lambda: fetch_reddit_json(url), 10.0),
+            ("Cobalt", lambda: fetch_cobalt(url), 13.0),
+            ("yt-dlp", lambda: ytdlp_fallback(url), 18.0),
+        ]
+    elif platform_id == "pinterest":
+        chain = [
+            ("PinterestDirect", lambda: fetch_pinterest_page(url), 10.0),
+            ("Cobalt", lambda: fetch_cobalt(url), 13.0),
+            ("yt-dlp", lambda: ytdlp_fallback(url), 18.0),
         ]
     elif platform_id == "youtube":
         chain = [
-            ("Cobalt", lambda: fetch_cobalt(url)),
-            ("Piped", lambda: fetch_piped_youtube(url)),
-            ("Invidious", lambda: fetch_invidious_youtube(url)),
-            ("yt-dlp", lambda: ytdlp_fallback(url)),
+            ("Cobalt", lambda: fetch_cobalt(url), 13.0),
+            ("Piped", lambda: fetch_piped_youtube(url), 12.0),
+            ("Invidious", lambda: fetch_invidious_youtube(url), 10.0),
+            ("yt-dlp", lambda: ytdlp_fallback(url), 18.0),
         ]
     else:
         chain = [
-            ("Cobalt", lambda: fetch_cobalt(url)),
-            ("yt-dlp", lambda: ytdlp_fallback(url)),
+            ("Cobalt", lambda: fetch_cobalt(url), 14.0),
+            ("yt-dlp", lambda: ytdlp_fallback(url), 18.0),
         ]
 
     errors: list[str] = []
-    for name, fn in chain:
+    for name, fn, limit in chain:
         try:
-            result = await asyncio.wait_for(fn(), timeout=9.0)
+            result = await asyncio.wait_for(fn(), timeout=limit)
             if result and (result.get("video_formats") or result.get("audio_formats") or result.get("direct_images")):
                 return result
             errors.append(f"{name}: media kosong")
         except PermissionError as exc:
-            # Private account — surface immediately instead of wasting time on all fallbacks
             raise PermissionError(str(exc)) from exc
         except asyncio.TimeoutError:
             errors.append(f"{name}: timeout")
@@ -944,4 +1020,8 @@ async def run_provider_chain(url: str, platform_id: str, ytdlp_fallback) -> dict
         raise ValueError("Tautan tidak valid atau tidak mengarah langsung ke postingan media.")
     if "not found" in joined or "dihapus" in joined or "404" in joined:
         raise ValueError("Konten sudah dihapus atau tidak ditemukan.")
-    raise RuntimeError("Server sumber sedang sibuk. Silakan coba lagi beberapa saat lagi.")
+    if "429" in joined or "too many" in joined or "rate limit" in joined:
+        raise RuntimeError("Platform sumber sedang membatasi permintaan sementara (429). Coba lagi dalam beberapa detik.")
+    raise RuntimeError(
+        f"Server sumber sedang sibuk atau membatasi akses otomatis ({', '.join(e.split(':')[0] for e in errors[:3])}). Silakan coba lagi sebentar lagi."
+    )

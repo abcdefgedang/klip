@@ -1,7 +1,7 @@
-const CACHE_NAME = "klip-shell-v3";
+const CACHE_NAME = "klip-shell-v4";
 const SHELL_ASSETS = [
   "/",
-  "/styles.css?v=3",
+  "/styles.css?v=4",
   "/logos.js",
   "/optics.js",
   "/app.js",
@@ -34,7 +34,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/downloads/")) return;
 
   // Network-first for HTML navigation so updates & share_target query params always stay fresh
   if (req.mode === "navigate") {

@@ -977,16 +977,55 @@ html[data-theme="light"] .plat-icon-box { color: rgba(15, 23, 32, 0.88); backgro
 html[data-theme="light"] .apk-status-note { color: #b45309 !important; }
 .apk-status-note[hidden] { display: none; }
 
-/* ---- Footer ---- */
+.modal-credit {
+  border-top: 1px solid var(--divider);
+  padding-top: 12px;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+.modal-credit a {
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.modal-credit a:hover { color: var(--ink); }
+
+/* ---- Footer & Creator Watermark ---- */
 .footer {
   margin-top: clamp(44px, 7vw, 68px);
   padding-top: 18px;
   border-top: 1px solid var(--divider);
   display: flex; align-items: center; justify-content: space-between;
-  gap: 10px; flex-wrap: wrap;
+  gap: 14px; flex-wrap: wrap;
 }
+.footer-left { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .footer-brand { font-family: var(--font-display); font-weight: 800; font-size: 1rem; letter-spacing: -0.04em; }
 .footer-note { font-size: 0.82rem; color: var(--ink-muted); }
+
+.creator-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-border);
+  background: var(--well-bg);
+  font-size: 0.77rem;
+  color: var(--ink-muted);
+}
+.cm-label { opacity: 0.82; }
+.cm-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-weight: 600;
+  transition: color 0.18s ease;
+}
+.cm-link:hover { color: var(--accent-cyan); }
+.cm-sep { opacity: 0.45; }
 
 /* ---- Responsive Mobile (<= 720px) ---- */
 @media (max-width: 720px) {

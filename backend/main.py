@@ -35,7 +35,7 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 # Configurable Android APK URL (env NEXT_PUBLIC_APK_URL or APK_URL)
 DEFAULT_APK_URL = "/downloads/klip-latest.apk"
 APK_VERSION = os.environ.get("KLIP_APK_VERSION", "v2.0.0")
-APK_SIZE = os.environ.get("KLIP_APK_SIZE", "~4.2 MB")
+APK_SIZE = os.environ.get("KLIP_APK_SIZE", "")
 
 app = FastAPI(title="klip", version="2.0.0", docs_url="/api/docs")
 
@@ -60,14 +60,18 @@ class DownloadRequest(BaseModel):
 def _resolved_apk_config() -> dict[str, Any]:
     apk_url = (os.environ.get("NEXT_PUBLIC_APK_URL") or os.environ.get("APK_URL") or DEFAULT_APK_URL).strip()
     available = apk_url.startswith(("http://", "https://"))
+    size_label = APK_SIZE or "~77 KB"
     if apk_url.startswith("/downloads/"):
         rel = apk_url.removeprefix("/")
         local_candidate = STATIC_DIR / rel
         available = local_candidate.is_file()
+        if available and not APK_SIZE:
+            sz = local_candidate.stat().st_size
+            size_label = f"{sz / (1024 * 1024):.1f} MB" if sz >= 1024 * 1024 else f"{max(1, round(sz / 1024))} KB"
     return {
         "apk_url": apk_url,
         "apk_version": APK_VERSION,
-        "apk_size": APK_SIZE,
+        "apk_size": size_label,
         "apk_available": available,
     }
 

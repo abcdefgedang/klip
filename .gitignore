@@ -12,3 +12,6 @@ downloads/*
 .DS_Store
 Thumbs.db
 *.log
+*.jks
+*.keystore
+
